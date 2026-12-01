@@ -39,57 +39,8 @@ jobs:
             backend.tar.gz
             frontend.tar.gz
           retention-days: 1
+      
+      - name: Reconstruccion de imagenes docker-compose
+        run: |
+          docker compose up --build -d
 
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - name: Download Docker Images
-        uses: actions/download-artifact@v4
-        with:
-          name: cuidarteplus-docker-images
-
-      - name: Copy images to EC2 via SCP
-        uses: appleboy/scp-action@v0.1.7
-        with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USER }}
-          key: ${{ secrets.EC2_SSH_KEY }}
-          source: "backend.tar.gz,frontend.tar.gz"
-          target: "/home/${{ secrets.EC2_USER }}/deploy"
-
-      - name: Load and Run Containers on EC2
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USER }}
-          key: ${{ secrets.EC2_SSH_KEY }}
-          script: |
-            cd /home/${{ secrets.EC2_USER }}/deploy
-
-            # Cargar imágenes en Docker
-            docker load -i backend.tar.gz
-            docker load -i frontend.tar.gz
-
-            # Detener y eliminar contenedores anteriores si existen
-            docker stop cuidarteplus-backend cuidarteplus-frontend || true
-            docker rm cuidarteplus-backend cuidarteplus-frontend || true
-
-            # Levantar Backend
-            docker run -d \
-              --name cuidarteplus-backend \
-              --restart unless-stopped \
-              -p 4444:4444 \
-              --env-file /home/${{ secrets.EC2_USER }}/.env.backend \
-              cuidarteplus-backend:${GITHUB_SHA}
-
-            # Levantar Frontend
-            docker run -d \
-              --name cuidarteplus-frontend \
-              --restart unless-stopped \
-              -p 80:80 \
-              cuidarteplus-frontend:${GITHUB_SHA}
-
-            # Limpiar archivos comprimidos e imágenes viejas para no llenar el disco
-            rm -f backend.tar.gz frontend.tar.gz
-            docker image prune -af
