@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-
   workflow_dispatch:
 
 permissions:
@@ -13,10 +12,9 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v4
 
       - name: Build Backend
         run: |
@@ -24,21 +22,74 @@ jobs:
 
       - name: Build Frontend
         run: |
-          docker build --build-arg VITE_API_URL="http://${{ secrets.EC2_HOST }}:4444" -t cuidarteplus-frontend:${GITHUB_SHA} ./FRONTEND
+          docker build \
+            --build-arg VITE_API_URL="http://${{ secrets.EC2_HOST }}:4444" \
+            -t cuidarteplus-frontend:${GITHUB_SHA} ./FRONTEND
 
       - name: Export Docker Images
         run: |
-          docker save cuidarteplus-backend:${GITHUB_SHA} \
-            | gzip > backend.tar.gz
-
-          docker save cuidarteplus-frontend:${GITHUB_SHA} \
-            | gzip > frontend.tar.gz
+          docker save cuidarteplus-backend:${GITHUB_SHA} | gzip > backend.tar.gz
+          docker save cuidarteplus-frontend:${GITHUB_SHA} | gzip > frontend.tar.gz
 
       - name: Upload Docker Images
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v4
         with:
           name: cuidarteplus-docker-images
           path: |
             backend.tar.gz
             frontend.tar.gz
-          retention-days: 2
+          retention-days: 1
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Docker Images
+        uses: actions/download-artifact@v4
+        with:
+          name: cuidarteplus-docker-images
+
+      - name: Copy images to EC2 via SCP
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          source: "backend.tar.gz,frontend.tar.gz"
+          target: "/home/${{ secrets.EC2_USER }}/deploy"
+
+      - name: Load and Run Containers on EC2
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            cd /home/${{ secrets.EC2_USER }}/deploy
+
+            # Cargar imágenes en Docker
+            docker load -i backend.tar.gz
+            docker load -i frontend.tar.gz
+
+            # Detener y eliminar contenedores anteriores si existen
+            docker stop cuidarteplus-backend cuidarteplus-frontend || true
+            docker rm cuidarteplus-backend cuidarteplus-frontend || true
+
+            # Levantar Backend
+            docker run -d \
+              --name cuidarteplus-backend \
+              --restart unless-stopped \
+              -p 4444:4444 \
+              --env-file /home/${{ secrets.EC2_USER }}/.env.backend \
+              cuidarteplus-backend:${GITHUB_SHA}
+
+            # Levantar Frontend
+            docker run -d \
+              --name cuidarteplus-frontend \
+              --restart unless-stopped \
+              -p 80:80 \
+              cuidarteplus-frontend:${GITHUB_SHA}
+
+            # Limpiar archivos comprimidos e imágenes viejas para no llenar el disco
+            rm -f backend.tar.gz frontend.tar.gz
+            docker image prune -af
