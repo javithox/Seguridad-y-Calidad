@@ -1,0 +1,42 @@
+name: CI-CD EC2
+
+on:
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Build Frontend
+        run: |
+          docker build \
+            -t campuslab-frontend:${GITHUB_SHA} \
+            ./frontend
+
+      - name: Build Backend
+        run: |
+          docker build \
+            -t campuslab-backend:${GITHUB_SHA} \
+            ./backend
+
+      - name: Export Docker Images
+        run: |
+          docker save campuslab-frontend:${GITHUB_SHA} \
+            | gzip > frontend.tar.gz
+
+          docker save campuslab-backend:${GITHUB_SHA} \
+            | gzip > backend.tar.gz
+
+      # Después incorporaremos:
+      # - Pruebas automatizadas
+      # - Transferencia SSH
+      # - Despliegue Docker Compose
+      # - Health Checks
