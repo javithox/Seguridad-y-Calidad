@@ -20,16 +20,11 @@ jobs:
 
       - name: Build Backend
         run: |
-          docker build \
-            -t cuidarteplus-backend:${GITHUB_SHA} \
-            ./BACKEND
+          docker build -t cuidarteplus-backend:${GITHUB_SHA} ./BACKEND
 
       - name: Build Frontend
         run: |
-          docker build \
-            --build-arg VITE_API_URL="http://${{ secrets.EC2_HOST }}:4444" \
-            -t cuidarteplus-frontend:${GITHUB_SHA} \
-            ./FRONTEND
+          docker build --build-arg VITE_API_URL="http://${{ secrets.EC2_HOST }}:4444" -t cuidarteplus-frontend:${GITHUB_SHA} ./FRONTEND
 
       - name: Export Docker Images
         run: |
