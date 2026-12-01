@@ -7,6 +7,9 @@ on:
 
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,28 +18,32 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      - name: Build Frontend
-        run: |
-          docker build \
-            -t campuslab-frontend:${GITHUB_SHA} \
-            ./frontend
-
       - name: Build Backend
         run: |
           docker build \
-            -t campuslab-backend:${GITHUB_SHA} \
-            ./backend
+            -t cuidarteplus-backend:${GITHUB_SHA} \
+            ./BACKEND
+
+      - name: Build Frontend
+        run: |
+          docker build \
+            --build-arg VITE_API_URL="http://${{ secrets.EC2_HOST }}:4444" \
+            -t cuidarteplus-frontend:${GITHUB_SHA} \
+            ./FRONTEND
 
       - name: Export Docker Images
         run: |
-          docker save campuslab-frontend:${GITHUB_SHA} \
-            | gzip > frontend.tar.gz
-
-          docker save campuslab-backend:${GITHUB_SHA} \
+          docker save cuidarteplus-backend:${GITHUB_SHA} \
             | gzip > backend.tar.gz
 
-      # Después incorporaremos:
-      # - Pruebas automatizadas
-      # - Transferencia SSH
-      # - Despliegue Docker Compose
-      # - Health Checks
+          docker save cuidarteplus-frontend:${GITHUB_SHA} \
+            | gzip > frontend.tar.gz
+
+      - name: Upload Docker Images
+        uses: actions/upload-artifact@v6
+        with:
+          name: cuidarteplus-docker-images
+          path: |
+            backend.tar.gz
+            frontend.tar.gz
+          retention-days: 2
