@@ -3,7 +3,7 @@ FROM node:20 AS builder
 
 WORKDIR /app
 
-ARG VITE_API_URL=http://44.201.56.76:4444
+ARG VITE_API_URL=http://3.218.150.16:4444
 ENV VITE_API_URL=${VITE_API_URL}
 
 # Copiar archivos de dependencias
