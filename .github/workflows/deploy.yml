@@ -40,7 +40,8 @@ jobs:
             frontend.tar.gz
           retention-days: 1
       
-      - name: Reconstruccion de imagenes docker-compose
+      - name: Reconstruccion y actualizacion de imagenes docker-compose
         run: |
+          git pull origin main
           docker compose up --build -d
 
