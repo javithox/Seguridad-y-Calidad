@@ -16,31 +16,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Build Backend
-        run: |
-          docker build -t cuidarteplus-backend:${GITHUB_SHA} ./BACKEND
-
-      - name: Build Frontend
-        run: |
-          docker build \
-            --build-arg VITE_API_URL="http://${{ secrets.EC2_HOST }}:4444" \
-            -t cuidarteplus-frontend:${GITHUB_SHA} ./FRONTEND
-
-      - name: Export Docker Images
-        run: |
-          docker save cuidarteplus-backend:${GITHUB_SHA} | gzip > backend.tar.gz
-          docker save cuidarteplus-frontend:${GITHUB_SHA} | gzip > frontend.tar.gz
-
-      - name: Upload Docker Images
-        uses: actions/upload-artifact@v4
+      - name: Conectar a EC2, actualizar repo y levantar contenedores
+        uses: appleboy/ssh-action@v1.2.5
         with:
-          name: cuidarteplus-docker-images
-          path: |
-            backend.tar.gz
-            frontend.tar.gz
-          retention-days: 1
-      
-      - name: Reconstruccion de imagenes docker-compose
-        run: |
-          docker compose up --build -d
-
+        host: ${{ secrets.EC2_HOST }}
+        username: ${{ secrets.EC2_USER }}
+        key: ${{ secrets.EC2_SSH_KEY }}
+        script: |
+          cd ~/Seguridad-y-Calidad
+          git fetch origin main
+          git reset --hard origin/main
+          docker compose down
+          docker compose up -d --build
+          docker image prune -f
