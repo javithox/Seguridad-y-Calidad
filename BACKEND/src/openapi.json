@@ -4,7 +4,7 @@
     "title": "cuidarteplus API (español)",
     "version": "1.0.0"
   },
-  "servers": [{ "url": "http://3.218.150.16:4444" }],
+  "servers": [{ "url": "http://100.29.185.190:4444" }],
   "paths": {
     "/autenticacion/login": {
       "post": {
