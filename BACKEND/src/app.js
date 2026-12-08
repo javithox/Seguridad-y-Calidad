@@ -1,5 +1,4 @@
-const path = require("path");
-const fs = require("fs");
+require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const morgan = require("morgan");
@@ -17,14 +16,21 @@ const tipoExamenRoutes = require("./routes/tipo-examen");
 const auditRoutes = require("./routes/audit");
 const rolesRoutes = require("./routes/roles");
 
+const FRONTEND_URL = process.env.FRONTEND_URL;
 
+if(!FRONTEND_URL){
+  throw new Error("Falta configurar FRONTEND_URL en el archivo .env")
+}
 
-app.use(cors());
+app.use(cors({
+  origin: FRONTEND_URL,
+  methods: ["GET","POST","PUT","PATCH","DELETE"],
+  allowedHeader: ["Content-Type", "Authorization"],
+  credentials: true
+}));
 app.use(express.json());
 app.use(morgan("dev"));
 
-const uploadsDir = path.join(__dirname, "..", "uploads", "documentos");
-fs.mkdirSync(uploadsDir, { recursive: true });
 
 app.use("/autenticacion", authRoutes);
 app.use("/usuarios", userRoutes);
@@ -41,16 +47,32 @@ app.get("/openapi.json", (req, res) => {
   res.json(openapi);
 });
 
-app.use("/files/documentos", express.static(uploadsDir));
 
 app.get("/", (req, res) => {
   res.json({ name: "cuidarteplus", status: "ok" });
 });
 
-const PORT = process.env.PORT || 4444;
+app.disable("x-powered-by");
 
-app.listen(PORT, () => {
-  console.log(`Servidor de CuidartePlus ejecutándose en el puerto ${PORT}`);
-});
+const helmet = require("helmet");
 
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", "data:", "blob:"],
+        connectSrc: ["'self'"],
+        fontSrc: ["'self'", "data:"],
+        objectSrc: ["'none'"],
+        frameAncestors: ["'none'"],
+        upgradeInsecureRequests: null
+      }
+    },
+    xFrameOptions: { action: "deny" },
+    xContentTypeOptions: true
+  })
+);
 module.exports = app;

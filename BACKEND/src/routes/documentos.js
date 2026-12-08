@@ -4,7 +4,7 @@ const { pool } = require("../db");
 const jwt = require("jsonwebtoken");
 const delayMiddleware = require("../middleware/delay");
 const router = express.Router();
-const JWT_SECRET = process.env.JWT_SECRET || "inseguro";
+const JWT_SECRET = require("../config/jwt");
 
 // Configurar multer para almacenar en memoria
 const upload = multer({
@@ -109,10 +109,10 @@ router.post("/", delayMiddleware(5000), upload.single("documento"), async (req, 
 
     res.status(201).json({ documento });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({
-      error: "Error al subir documentos",
-      glosa: err.message || err.toString(),
+    console.error("Error interno al subir documentos:",err);
+   
+    return res.status(500).json({
+      error: "No fue posible subir el documento"
     });
   }
 });
@@ -172,13 +172,12 @@ router.get("/examen/:examen_id", async (req, res) => {
 
     res.json(result.rows);
   } catch (err) {
-    console.error(err);
-    res.status(500).json({
-      error: "Error al obtener documentos",
-      glosa: err.message || err.toString(),
+    console.error("Error Interno al obtener documentos:"err);
+
+    return res.status(500).json({
+      error: "No fue posible obtener documento"
     });
   }
-});
 
 // Descargar documento (médico, admin y paciente)
 router.get("/:id", async (req, res) => {
@@ -251,10 +250,9 @@ router.get("/:id", async (req, res) => {
     );
     res.send(documento.documento);
   } catch (err) {
-    console.error(err);
-    res.status(500).json({
-      error: "Error al descargar documento",
-      glosa: err.message || err.toString(),
+    console.error("Error Interno al descargar documentos:",err);
+    return res.status(500).json({
+      error: "Error al descargar documento"
     });
   }
 });

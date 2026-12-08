@@ -6,7 +6,7 @@ const delayMiddleware = require("../middleware/delay");
 const { pacienteSchema, updatePacienteSchema } = require("../validations/pacientes");
 const { normalizeRut } = require("../utils/rut");
 const router = express.Router();
-const JWT_SECRET = process.env.JWT_SECRET || "inseguro";
+const JWT_SECRET = require("../config/jwt");
 
 function getUserFromAuthHeader(req) {
   const auth = req.headers.authorization || "";
