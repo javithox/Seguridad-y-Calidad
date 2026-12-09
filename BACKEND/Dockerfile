@@ -18,4 +18,4 @@ RUN mkdir -p uploads/contracts
 EXPOSE 4444
 
 # Iniciar backend
-CMD ["node", "src/app.js"]
+CMD ["node", "src/server.js"]
