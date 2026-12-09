@@ -172,13 +172,13 @@ router.get("/examen/:examen_id", async (req, res) => {
 
     res.json(result.rows);
   } catch (err) {
-    console.error("Error Interno al obtener documentos:"err);
+    console.error("Error Interno al obtener documentos:",err);
 
     return res.status(500).json({
       error: "No fue posible obtener documento"
     });
   }
-
+});
 // Descargar documento (médico, admin y paciente)
 router.get("/:id", async (req, res) => {
   try {
@@ -284,7 +284,7 @@ router.delete("/:id", async (req, res) => {
         `DOCUMENTOS_ELIMINAR: eliminó documento ID ${req.params.id}`,
       ]
     );
-
+  
     res.json({ deleted: true });
   } catch (err) {
     console.error(err);
@@ -296,4 +296,3 @@ router.delete("/:id", async (req, res) => {
 });
 
 module.exports = router;
-
