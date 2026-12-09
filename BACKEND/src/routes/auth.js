@@ -147,13 +147,6 @@ router.post("/login", validate(loginSchema), async (req, res) => {
     );
 
     res.json({ token });
-  } catch (err) {
-    console.error(err);
-    res
-      .status(500)
-      .json({ error: "Error en login", glosa: err.message || err.toString() });
-  }
-});
 
 
 router.post("/registro", validate(registerSchema), async (req, res) => {
